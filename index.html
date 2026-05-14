@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aqua Monitor — Suv Isrofi Nazorat Tizimi</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ===== RESET & BASE ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0a0f1e; --bg2: #111827; --bg3: #1a2235; --bg4: #0d1525;
+  --card: #141c2e; --card2: #1e2a40; --card3: #243354;
+  --blue: #3b82f6; --blue2: #60a5fa; --blue-dim: rgba(59,130,246,0.15);
+  --teal: #06b6d4; --teal-dim: rgba(6,182,212,0.15);
+  --green: #10b981; --green-dim: rgba(16,185,129,0.15);
+  --amber: #f59e0b; --amber-dim: rgba(245,158,11,0.15);
+  --red: #ef4444; --red-dim: rgba(239,68,68,0.15);
+  --purple: #8b5cf6; --purple-dim: rgba(139,92,246,0.15);
+  --txt: #e2e8f0; --txt2: #94a3b8; --txt3: #64748b; --txt4: #475569;
+  --border: #1e3a5f; --border2: #253d60; --border3: #0f2040;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  --radius: 10px; --radius2: 14px;
+  --transition: all 0.18s ease;
+}
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg); color: var(--txt);
+  font-family: 'Montserrat', sans-serif; font-size: 14px;
+  line-height: 1.5; overflow-x: hidden;
+}
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg3); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* ===== LAYOUT ===== */
+.app { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+  background: var(--bg2); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; position: fixed;
+  top: 0; left: 0; width: 260px; height: 100vh; z-index: 100;
+}
+.logo {
+  padding: 22px 20px 18px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 12px;
+}
+.logo-icon {
+  width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--blue), var(--teal));
+  display: flex; align-items: center; justify-content: center;
+}
+.logo-icon svg { width: 22px; height: 22px; }
+.logo-text h2 { font-size: 15px; font-weight: 700; letter-spacing: .04em; }
+.logo-text p { font-size: 10px; color: var(--txt3); margin-top: 2px; letter-spacing: .06em; text-transform: uppercase; }
+.nav { padding: 14px 12px; flex: 1; overflow-y: auto; }
+.nav-section { margin-bottom: 18px; }
+.nav-label {
+  font-size: 9px; font-weight: 700; letter-spacing: .12em;
+  color: var(--txt4); padding: 0 8px 8px; text-transform: uppercase;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px; padding: 9px 10px;
+  border-radius: 8px; cursor: pointer; font-size: 12.5px; font-weight: 500;
+  color: var(--txt3); margin-bottom: 2px; transition: var(--transition);
+  position: relative;
+}
+.nav-item:hover { background: var(--bg3); color: var(--txt2); }
+.nav-item.active { background: var(--blue-dim); color: var(--blue2); }
+.nav-item.active::before {
+  content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  width: 3px; height: 18px; background: var(--blue); border-radius: 0 3px 3px 0;
+}
+.nav-item .ni-icon { width: 17px; height: 17px; flex-shrink: 0; opacity: 0.8; }
+.nav-item.active .ni-icon { opacity: 1; }
+.nav-badge {
+  margin-left: auto; background: var(--red-dim); color: var(--red);
+  font-size: 9px; font-weight: 700; padding: 2px 7px; border-radius: 10px;
+}
+.sidebar-footer {
+  padding: 14px 16px; border-top: 1px solid var(--border);
+}
+.user-card { display: flex; align-items: center; gap: 10px; }
+.avatar {
+  width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--blue), var(--purple));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700;
+}
+.user-info .name { font-size: 12px; font-weight: 600; }
+.user-info .email { font-size: 10px; color: var(--txt3); margin-top: 1px; }
+.online-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--green);
+  margin-left: auto; box-shadow: 0 0 6px var(--green);
+}
+
+/* ===== MAIN ===== */
+.main { margin-left: 260px; display: flex; flex-direction: column; min-height: 100vh; }
+
+/* ===== TOPBAR ===== */
+.topbar {
+  background: var(--bg2); border-bottom: 1px solid var(--border);
+  padding: 14px 28px; display: flex; align-items: center;
+  justify-content: space-between; position: sticky; top: 0; z-index: 50;
+}
+.topbar-left h1 { font-size: 17px; font-weight: 600; }
+.topbar-left .subtitle { font-size: 11px; color: var(--txt3); margin-top: 2px; }
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+.alert-badge {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--red-dim); color: var(--red);
+  font-size: 11px; font-weight: 600; padding: 6px 12px;
+  border-radius: 20px; border: 1px solid rgba(239,68,68,.3); cursor: pointer;
+}
+.alert-badge .pulse {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--red);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,.5); }
+  50% { box-shadow: 0 0 0 4px rgba(239,68,68,.0); }
+}
+.btn {
+  padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer;
+  font-size: 12px; font-weight: 600; font-family: 'Montserrat', sans-serif;
+  transition: var(--transition); display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-primary { background: var(--blue); color: #fff; }
+.btn-primary:hover { background: #2563eb; }
+.btn-ghost { background: transparent; color: var(--txt2); border: 1px solid var(--border2); }
+.btn-ghost:hover { background: var(--bg3); color: var(--txt); }
+.btn-danger { background: var(--red-dim); color: var(--red); border: 1px solid rgba(239,68,68,.3); }
+.btn-success { background: var(--green-dim); color: var(--green); border: 1px solid rgba(16,185,129,.3); }
+.btn-sm { padding: 5px 12px; font-size: 11px; }
+
+/* ===== CONTENT ===== */
+.content { padding: 24px 28px; flex: 1; }
+.page { display: none; }
+.page.active { display: block; }
+
+/* ===== STAT CARDS ===== */
+.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 22px; }
+.stat-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius2); padding: 18px 20px;
+  position: relative; overflow: hidden; transition: var(--transition);
+}
+.stat-card:hover { border-color: var(--border2); transform: translateY(-1px); }
+.stat-card::after {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+}
+.stat-card.c-blue::after { background: var(--blue); }
+.stat-card.c-teal::after { background: var(--teal); }
+.stat-card.c-green::after { background: var(--green); }
+.stat-card.c-red::after { background: var(--red); }
+.stat-icon {
+  width: 36px; height: 36px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center; margin-bottom: 12px;
+}
+.stat-icon.blue { background: var(--blue-dim); }
+.stat-icon.teal { background: var(--teal-dim); }
+.stat-icon.green { background: var(--green-dim); }
+.stat-icon.red { background: var(--red-dim); }
+.stat-label { font-size: 10.5px; color: var(--txt3); font-weight: 600; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 8px; }
+.stat-value { font-size: 28px; font-weight: 700; font-family: 'IBM Plex Mono', monospace; line-height: 1; }
+.stat-value .unit { font-size: 14px; font-weight: 500; opacity: .7; margin-left: 2px; }
+.stat-value.blue { color: var(--blue2); }
+.stat-value.teal { color: var(--teal); }
+.stat-value.green { color: var(--green); }
+.stat-value.red { color: var(--red); }
+.stat-delta {
+  font-size: 11px; color: var(--txt3); margin-top: 6px;
+  display: flex; align-items: center; gap: 4px;
+}
+.delta-up { color: var(--green); }
+.delta-down { color: var(--red); }
+.delta-warn { color: var(--amber); }
+
+/* ===== CHART CARDS ===== */
+.chart-row { display: grid; grid-template-columns: 1.65fr 1fr; gap: 16px; margin-bottom: 22px; }
+.chart-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius2); padding: 20px;
+}
+.chart-header {
+  display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 18px;
+}
+.chart-title { font-size: 14px; font-weight: 600; }
+.chart-sub { font-size: 11px; color: var(--txt3); margin-top: 3px; }
+.chart-canvas { position: relative; }
+.tab-group { display: flex; gap: 3px; background: var(--bg3); border-radius: 8px; padding: 3px; }
+.tab {
+  padding: 5px 14px; border-radius: 6px; font-size: 11px; font-weight: 600;
+  cursor: pointer; color: var(--txt3); transition: var(--transition);
+}
+.tab:hover { color: var(--txt2); }
+.tab.active { background: var(--card2); color: var(--txt); }
+
+/* ===== BOTTOM GRID ===== */
+.bottom-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; margin-bottom: 22px; }
+.panel {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius2); padding: 20px;
+}
+
+/* ===== TABLE ===== */
+.data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.data-table th {
+  color: var(--txt4); font-weight: 700; font-size: 10px; letter-spacing: .08em;
+  text-transform: uppercase; padding: 0 12px 10px; text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.data-table td {
+  padding: 10px 12px; border-bottom: 1px solid rgba(30,58,95,.35);
+  color: var(--txt2); transition: var(--transition);
+}
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tbody tr:hover td { background: rgba(59,130,246,.04); }
+.data-table td.mono { font-family: 'IBM Plex Mono', monospace; }
+
+/* ===== BADGES ===== */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px; border-radius: 20px; font-size: 10px; font-weight: 700;
+}
+.badge-ok { background: var(--green-dim); color: var(--green); }
+.badge-warn { background: var(--amber-dim); color: var(--amber); }
+.badge-err { background: var(--red-dim); color: var(--red); }
+.badge-info { background: var(--blue-dim); color: var(--blue2); }
+
+/* ===== PROGRESS ===== */
+.progress-group { margin-bottom: 0; }
+.progress-item { margin-bottom: 14px; }
+.progress-item:last-child { margin-bottom: 0; }
+.progress-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.progress-name { font-size: 12px; color: var(--txt2); }
+.progress-pct { font-size: 12px; font-family: 'IBM Plex Mono', monospace; font-weight: 500; }
+.progress-bar { height: 5px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 3px; transition: width .6s cubic-bezier(.4,0,.2,1); }
+
+/* ===== ALERTS ===== */
+.alert-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+.alert-item {
+  display: flex; align-items: flex-start; gap: 10px; padding: 11px 13px;
+  background: var(--bg3); border-radius: 9px; border-left: 3px solid var(--red);
+}
+.alert-item.warn { border-left-color: var(--amber); }
+.alert-item.info { border-left-color: var(--blue); }
+.alert-dot { width: 7px; height: 7px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; }
+.alert-dot.err { background: var(--red); }
+.alert-dot.warn { background: var(--amber); }
+.alert-dot.info { background: var(--blue); }
+.alert-text { font-size: 12px; color: var(--txt2); line-height: 1.4; }
+.alert-time { font-size: 10px; color: var(--txt4); margin-top: 2px; }
+
+/* ===== FORM ===== */
+.form-group { margin-bottom: 16px; }
+.form-label { font-size: 11px; color: var(--txt3); font-weight: 600; letter-spacing: .04em; display: block; margin-bottom: 7px; }
+.form-input, .form-select, .form-textarea {
+  width: 100%; background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 8px; padding: 10px 14px; color: var(--txt);
+  font-family: 'Montserrat', sans-serif; font-size: 13px;
+  transition: var(--transition); outline: none;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  border-color: var(--blue); background: var(--bg4);
+  box-shadow: 0 0 0 3px rgba(59,130,246,.12);
+}
+.form-input.mono { font-family: 'IBM Plex Mono', monospace; }
+.form-textarea { resize: vertical; min-height: 90px; }
+.form-select option { background: var(--bg2); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-hint { font-size: 10px; color: var(--txt4); margin-top: 5px; }
+
+/* ===== SECTION TITLE ===== */
+.section-hd {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 18px;
+}
+.section-hd h2 { font-size: 15px; font-weight: 600; }
+.section-hd p { font-size: 11px; color: var(--txt3); margin-top: 2px; }
+
+/* ===== HISOBOT PAGE ===== */
+.filter-row {
+  display: flex; gap: 10px; align-items: center; margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.filter-row .form-select { width: auto; min-width: 140px; padding: 8px 12px; font-size: 12px; }
+.filter-row .form-input { width: auto; padding: 8px 12px; font-size: 12px; }
+.export-btns { display: flex; gap: 8px; margin-left: auto; }
+
+/* ===== TAHLIL PAGE ===== */
+.tahlil-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 22px; }
+.stat-mini {
+  background: var(--bg3); border-radius: 10px; padding: 14px 16px;
+  display: flex; align-items: center; gap: 12px;
+}
+.stat-mini-icon {
+  width: 38px; height: 38px; border-radius: 9px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.stat-mini-val { font-size: 20px; font-weight: 700; font-family: 'IBM Plex Mono', monospace; }
+.stat-mini-label { font-size: 11px; color: var(--txt3); margin-top: 2px; }
+
+/* ===== FOYDALANUVCHILAR ===== */
+.user-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 22px; }
+.user-card-item {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius2); padding: 18px; text-align: center;
+  transition: var(--transition);
+}
+.user-card-item:hover { border-color: var(--border2); }
+.user-avatar-lg {
+  width: 52px; height: 52px; border-radius: 50%; margin: 0 auto 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 700;
+}
+.user-name { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+.user-role { font-size: 11px; color: var(--txt3); margin-bottom: 10px; }
+
+/* ===== MODAL ===== */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.7);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 999; opacity: 0; pointer-events: none; transition: opacity .2s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: var(--radius2); padding: 28px; width: 100%; max-width: 480px;
+  transform: translateY(10px); transition: transform .2s;
+}
+.modal-overlay.open .modal { transform: translateY(0); }
+.modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+.modal-title { font-size: 16px; font-weight: 600; }
+.modal-close {
+  width: 28px; height: 28px; border-radius: 6px; background: var(--bg3);
+  border: none; cursor: pointer; color: var(--txt3); display: flex;
+  align-items: center; justify-content: center; transition: var(--transition);
+}
+.modal-close:hover { background: var(--bg4); color: var(--txt); }
+
+/* ===== TOAST ===== */
+.toast {
+  position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+  background: var(--card2); border: 1px solid var(--border2);
+  border-radius: 10px; padding: 12px 18px; font-size: 13px;
+  display: flex; align-items: center; gap: 10px; box-shadow: var(--shadow);
+  transform: translateX(110%); transition: transform .3s ease;
+  max-width: 320px;
+}
+.toast.show { transform: translateX(0); }
+.toast-icon { width: 20px; height: 20px; flex-shrink: 0; }
+.toast.ok .toast-icon { color: var(--green); }
+.toast.err .toast-icon { color: var(--red); }
+
+/* ===== SOZLAMALAR ===== */
+.settings-grid { display: grid; grid-template-columns: 240px 1fr; gap: 20px; }
+.settings-nav { display: flex; flex-direction: column; gap: 4px; }
+.settings-nav-item {
+  padding: 9px 14px; border-radius: 8px; font-size: 13px; cursor: pointer;
+  color: var(--txt3); transition: var(--transition);
+}
+.settings-nav-item:hover { background: var(--bg3); color: var(--txt2); }
+.settings-nav-item.active { background: var(--blue-dim); color: var(--blue2); }
+.settings-section { margin-bottom: 24px; }
+.settings-label { font-size: 11px; color: var(--txt3); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 12px; }
+.toggle-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 0; border-bottom: 1px solid rgba(30,58,95,.5);
+}
+.toggle-row:last-child { border-bottom: none; }
+.toggle-info .toggle-name { font-size: 13px; font-weight: 500; }
+.toggle-info .toggle-desc { font-size: 11px; color: var(--txt3); margin-top: 2px; }
+.toggle {
+  width: 38px; height: 20px; background: var(--bg3); border-radius: 10px;
+  position: relative; cursor: pointer; transition: var(--transition); flex-shrink: 0;
+  border: 1px solid var(--border2);
+}
+.toggle.on { background: var(--blue); border-color: var(--blue); }
+.toggle::after {
+  content: ''; position: absolute; top: 2px; left: 2px;
+  width: 14px; height: 14px; border-radius: 50%; background: #fff;
+  transition: transform .2s;
+}
+.toggle.on::after { transform: translateX(18px); }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 1200px) {
+  .stat-grid { grid-template-columns: repeat(2, 1fr); }
+  .chart-row { grid-template-columns: 1fr; }
+  .bottom-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; }
+  .sidebar { transform: translateX(-100%); }
+  .main { margin-left: 0; }
+  .tahlil-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2">
+          <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+        </svg>
+      </div>
+      <div class="logo-text">
+        <h2>AQUA MONITOR</h2>
+        <p>Suv Nazorat Tizimi</p>
+      </div>
+    </div>
+    <nav class="nav">
+      <div class="nav-section">
+        <div class="nav-label">Bosh Sahifa</div>
+        <div class="nav-item active" onclick="showPage('dashboard',this)">
+          <svg class="ni-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+          </svg>
+          Dashboard
+        </div>
+      </div>
+      <div class="nav-section">
+        <div class="nav-label">Ma'lumotlar</div>
+        <div class="nav-item" onclick="showPage('kiritish',this)">
+          <svg class="ni-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/>
+            <line x1="8" y1="12" x2="16" y2="12"/>
+          </svg>
+          Ko'rsatkich Kiritish
+        </div>
+        <div class="nav-item" onclick="showPage('hisobot',this)">
+          <svg class="ni-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14,2 14,8 20,8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+          </svg>
+          Hisobotlar
+          <span class="nav-badge">Yangi</span>
+        </div>
+        <div class="nav-item" onclick="showPage('tahlil',this)">
+          <svg class="ni-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/>
+          </svg>
+          Tahlil va Grafik
+        </div>
+      </div>
+      <div class="nav-section">
+        <div class="nav-label">Boshqaruv</div>
+        <div class="nav-item" onclick="showPage('foydalanuvchilar',this)">
+          <svg class="ni-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          Foydalanuvchilar
+        </div>
+        <div class="nav-item" onclick="showPage('sozlamalar',this)">
+          <svg class="ni-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.07 4.93l-1.41 1.41M12 2v2M4.93 4.93l1.41 1.41M2 12h2M4.93 19.07l1.41-1.41M12 20v2M19.07 19.07l-1.41-1.41M20 12h2"/>
+          </svg>
+          Sozlamalar
+        </div>
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="avatar">AS</div>
+        <div class="user-info">
+          <div class="name">Admin Superuser</div>
+          <div class="email">admin@aqua.uz</div>
+        </div>
+        <div class="online-dot" title="Online"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <main class="main">
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1 id="page-title">Dashboard</h1>
+        <div class="subtitle" id="page-subtitle">2025-yil, 14-may | Bugungi holat ko'rinishi</div>
+      </div>
+      <div class="topbar-right">
+        <div class="alert-badge" onclick="showPage('tahlil', document.querySelectorAll('.nav-item')[3])">
+          <div class="pulse"></div>
+          3 ta ortiqcha sarf
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="exportModal()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Eksport
+        </button>
+        <button class="btn btn-primary btn-sm" onclick="showPage('kiritish', document.querySelectorAll('.nav-item')[1])">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          Ko'rsatkich
+        </button>
+      </div>
+    </div>
+
+    <!-- ===== DASHBOARD PAGE ===== -->
+    <div class="content page active" id="page-dashboard">
+      <!-- Stat Cards -->
+      <div class="stat-grid">
+        <div class="stat-card c-blue">
+          <div class="stat-icon blue">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue2)" stroke-width="2">
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+            </svg>
+          </div>
+          <div class="stat-label">Bugungi Sarf</div>
+          <div class="stat-value blue">247<span class="unit">L</span></div>
+          <div class="stat-delta">
+            <span class="delta-down">↑ +12%</span> kechagiga nisbatan
+          </div>
+        </div>
+        <div class="stat-card c-teal">
+          <div class="stat-icon teal">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2">
+              <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/>
+              <line x1="12" y1="17" x2="12" y2="21"/>
+            </svg>
+          </div>
+          <div class="stat-label">Haftalik Jami</div>
+          <div class="stat-value teal">1,842<span class="unit">L</span></div>
+          <div class="stat-delta">Norma: <span style="color:var(--teal)">1,750 L</span></div>
+        </div>
+        <div class="stat-card c-green">
+          <div class="stat-icon green">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2">
+              <polyline points="20,6 9,17 4,12"/>
+            </svg>
+          </div>
+          <div class="stat-label">Tejash Foizi</div>
+          <div class="stat-value green">94<span class="unit">%</span></div>
+          <div class="stat-delta">Bu oyda <span class="delta-up">+18 L</span> tejaldi</div>
+        </div>
+        <div class="stat-card c-red">
+          <div class="stat-icon red">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+          </div>
+          <div class="stat-label">Isrof Miqdori</div>
+          <div class="stat-value red">92<span class="unit">L</span></div>
+          <div class="stat-delta"><span class="delta-down">↑ +5%</span> o'tgan haftaga nisbatan</div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="chart-row">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Haftalik Iste'mol Grafigi</div>
+              <div class="chart-sub">Actual vs Norma solishtirmasi (litr)</div>
+            </div>
+            <div class="tab-group">
+              <div class="tab active" onclick="switchChartView(this,'week')">Hafta</div>
+              <div class="tab" onclick="switchChartView(this,'month')">Oy</div>
+            </div>
+          </div>
+          <div class="chart-canvas" style="height:210px">
+            <canvas id="weeklyChart"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Sarf Taqsimoti</div>
+              <div class="chart-sub">Kategoriya bo'yicha %</div>
+            </div>
+          </div>
+          <div class="chart-canvas" style="height:210px">
+            <canvas id="donutChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Grid -->
+      <div class="bottom-grid">
+        <!-- Table -->
+        <div class="panel">
+          <div class="section-hd">
+            <div>
+              <h2>So'nggi Ko'rsatkichlar</h2>
+              <p>Barcha hisoblagichlar bo'yicha</p>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="showPage('hisobot', document.querySelectorAll('.nav-item')[2])">Barchasi →</button>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Sana</th><th>Hisoblagich</th><th>Sarf (L)</th><th>Delta</th><th>Holat</th>
+              </tr>
+            </thead>
+            <tbody id="recent-tbody">
+              <!-- JS tomonidan to'ldiriladi -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Alerts + Progress -->
+        <div class="panel">
+          <div class="section-hd" style="margin-bottom:14px">
+            <div><h2>Ogohlantirishlar</h2><p>Aktiv xabarnomalar</p></div>
+          </div>
+          <div class="alert-list">
+            <div class="alert-item">
+              <div class="alert-dot err"></div>
+              <div>
+                <div class="alert-text">HC-002: Norma 56% ga oshib ketdi</div>
+                <div class="alert-time">Bugun 09:42</div>
+              </div>
+            </div>
+            <div class="alert-item warn">
+              <div class="alert-dot warn"></div>
+              <div>
+                <div class="alert-text">HC-001: Haftalik limit 87% ga yetdi</div>
+                <div class="alert-time">Bugun 08:15</div>
+              </div>
+            </div>
+            <div class="alert-item info">
+              <div class="alert-dot info"></div>
+              <div>
+                <div class="alert-text">HC-003: Yangi ko'rsatkich kiritildi</div>
+                <div class="alert-time">Bugun 07:00</div>
+              </div>
+            </div>
+          </div>
+          <div class="section-hd" style="margin-bottom:12px">
+            <div><h2 style="font-size:13px">Hisoblagichlar Limiti</h2></div>
+          </div>
+          <div class="progress-group">
+            <div class="progress-item">
+              <div class="progress-meta">
+                <span class="progress-name">HC-001 — 1-bino, A qavat</span>
+                <span class="progress-pct" style="color:var(--amber)">87%</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill" style="width:87%;background:var(--amber)"></div>
+              </div>
+            </div>
+            <div class="progress-item">
+              <div class="progress-meta">
+                <span class="progress-name">HC-002 — 2-bino, B qavat</span>
+                <span class="progress-pct" style="color:var(--red)">112%</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill" style="width:100%;background:var(--red)"></div>
+              </div>
+            </div>
+            <div class="progress-item">
+              <div class="progress-meta">
+                <span class="progress-name">HC-003 — 3-bino, C qavat</span>
+                <span class="progress-pct" style="color:var(--green)">64%</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill" style="width:64%;background:var(--green)"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== KO'RSATKICH KIRITISH PAGE ===== -->
+    <div class="content page" id="page-kiritish">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:900px">
+        <!-- Form -->
+        <div class="panel">
+          <div class="section-hd">
+            <div><h2>Yangi Ko'rsatkich</h2><p>Hisoblagich ma'lumotlarini kiriting</p></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Hisoblagich tanlang</label>
+            <select class="form-select" id="inp-meter">
+              <option value="HC-001">HC-001 — 1-bino (A qavat)</option>
+              <option value="HC-002">HC-002 — 2-bino (B qavat)</option>
+              <option value="HC-003">HC-003 — 3-bino (C qavat)</option>
+              <option value="HC-004">HC-004 — 4-bino (D qavat)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Sana</label>
+              <input type="date" class="form-input" id="inp-date">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Vaqt</label>
+              <input type="time" class="form-input" id="inp-time" value="08:00">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Hisoblagich ko'rsatkichi (m³)</label>
+            <input type="number" class="form-input mono" id="inp-value" placeholder="0.000" step="0.001">
+            <div class="form-hint">Hisoblagichdagi raqamni kiritng</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Hisoblangan sarf (L)</label>
+            <input type="number" class="form-input mono" id="inp-computed" placeholder="Avtomatik hisoblanadi" readonly style="opacity:.6">
+            <div class="form-hint">Oldingi ko'rsatkich bilan farq asosida hisoblanadi</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Izoh (ixtiyoriy)</label>
+            <textarea class="form-textarea" id="inp-note" placeholder="Qo'shimcha ma'lumot yozing..."></textarea>
+          </div>
+          <div style="display:flex;gap:10px">
+            <button class="btn btn-primary" style="flex:1;padding:11px" onclick="saveReading()">
+              ✓ Saqlash
+            </button>
+            <button class="btn btn-ghost" onclick="clearForm()">Tozalash</button>
+          </div>
+        </div>
+
+        <!-- Live Preview -->
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="panel">
+            <div class="chart-title" style="margin-bottom:14px">Oxirgi 7 kun — tanlangan hisoblagich</div>
+            <div style="height:160px"><canvas id="meterPreviewChart"></canvas></div>
+          </div>
+          <div class="panel">
+            <div class="chart-title" style="margin-bottom:14px">Bugungi holat</div>
+            <table class="data-table">
+              <tbody>
+                <tr><td>Norma (kunlik)</td><td class="mono" style="color:var(--teal)">250 L</td></tr>
+                <tr><td>Kecha sarflangan</td><td class="mono" style="color:var(--txt2)">198 L</td></tr>
+                <tr><td>Bu hafta jami</td><td class="mono" style="color:var(--blue2)">1,383 L</td></tr>
+                <tr><td>Haftalik limit</td><td class="mono" style="color:var(--amber)">1,750 L</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== HISOBOT PAGE ===== -->
+    <div class="content page" id="page-hisobot">
+      <div class="panel" style="margin-bottom:16px">
+        <div class="section-hd">
+          <div><h2>Kunlik Hisobot</h2><p>Barcha hisoblagichlar bo'yicha batafsil ma'lumot</p></div>
+          <div class="export-btns">
+            <button class="btn btn-ghost btn-sm" onclick="showToast('PDF yuklanmoqda...','ok')">
+              ↓ PDF Eksport
+            </button>
+            <button class="btn btn-ghost btn-sm" onclick="showToast('Excel fayl tayyorlanmoqda...','ok')">
+              ↓ Excel Eksport
+            </button>
+          </div>
+        </div>
+        <div class="filter-row">
+          <select class="form-select">
+            <option>May 2025</option><option>Aprel 2025</option><option>Mart 2025</option>
+          </select>
+          <select class="form-select">
+            <option>Barcha hisoblagichlar</option>
+            <option>HC-001</option><option>HC-002</option><option>HC-003</option>
+          </select>
+          <select class="form-select">
+            <option>Barcha holatlar</option>
+            <option>Normal</option><option>Yuqori</option><option>Ortiqcha</option>
+          </select>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th><th>Sana</th>
+              <th>HC-001 (L)</th><th>HC-002 (L)</th><th>HC-003 (L)</th>
+              <th>Jami (L)</th><th>Norma (L)</th><th>Farq</th><th>Holat</th>
+            </tr>
+          </thead>
+          <tbody id="report-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== TAHLIL PAGE ===== -->
+    <div class="content page" id="page-tahlil">
+      <!-- Mini stats -->
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px">
+        <div class="stat-mini">
+          <div class="stat-mini-icon" style="background:var(--blue-dim)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue2)" stroke-width="2">
+              <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/>
+              <line x1="6" y1="20" x2="6" y2="14"/>
+            </svg>
+          </div>
+          <div>
+            <div class="stat-mini-val" style="color:var(--blue2)">218<span style="font-size:12px"> L</span></div>
+            <div class="stat-mini-label">O'rtacha kunlik</div>
+          </div>
+        </div>
+        <div class="stat-mini">
+          <div class="stat-mini-icon" style="background:var(--red-dim)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2">
+              <polyline points="23,6 13.5,15.5 8.5,10.5 1,18"/>
+              <polyline points="17,6 23,6 23,12"/>
+            </svg>
+          </div>
+          <div>
+            <div class="stat-mini-val" style="color:var(--red)">312<span style="font-size:12px"> L</span></div>
+            <div class="stat-mini-label">Maksimal sarf</div>
+          </div>
+        </div>
+        <div class="stat-mini">
+          <div class="stat-mini-icon" style="background:var(--green-dim)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2">
+              <polyline points="23,18 13.5,8.5 8.5,13.5 1,6"/>
+              <polyline points="17,18 23,18 23,12"/>
+            </svg>
+          </div>
+          <div>
+            <div class="stat-mini-val" style="color:var(--green)">142<span style="font-size:12px"> L</span></div>
+            <div class="stat-mini-label">Minimal sarf</div>
+          </div>
+        </div>
+        <div class="stat-mini">
+          <div class="stat-mini-icon" style="background:var(--amber-dim)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+          </div>
+          <div>
+            <div class="stat-mini-val" style="color:var(--amber)">7<span style="font-size:12px"> kun</span></div>
+            <div class="stat-mini-label">Ortiqcha sarf kunlari</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 30-kun grafik -->
+      <div class="chart-card" style="margin-bottom:16px">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">30 Kunlik Dinamika</div>
+            <div class="chart-sub">Kunlik sarf va normadan chetlanish</div>
+          </div>
+          <div class="tab-group">
+            <div class="tab active">HC-001</div>
+            <div class="tab">HC-002</div>
+            <div class="tab">Jami</div>
+          </div>
+        </div>
+        <div style="height:250px"><canvas id="monthlyChart"></canvas></div>
+      </div>
+
+      <div class="tahlil-grid">
+        <div class="panel">
+          <div class="chart-title" style="margin-bottom:16px">Statistik Ko'rsatkichlar</div>
+          <table class="data-table">
+            <tbody>
+              <tr>
+                <td>O'rtacha kunlik sarf</td>
+                <td class="mono" style="color:var(--blue2)">218 L</td>
+              </tr>
+              <tr>
+                <td>Maksimal sarf (12-may, HC-002)</td>
+                <td class="mono" style="color:var(--red)">312 L</td>
+              </tr>
+              <tr>
+                <td>Minimal sarf (5-may, HC-003)</td>
+                <td class="mono" style="color:var(--green)">142 L</td>
+              </tr>
+              <tr>
+                <td>Norma chegarasidan oshgan kunlar</td>
+                <td class="mono" style="color:var(--amber)">7 kun</td>
+              </tr>
+              <tr>
+                <td>Oylik jami tejash</td>
+                <td class="mono" style="color:var(--teal)">1,240 L</td>
+              </tr>
+              <tr>
+                <td>Standart og'ish</td>
+                <td class="mono" style="color:var(--txt2)">±34.7 L</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="panel">
+          <div class="chart-title" style="margin-bottom:14px">Oylik Trend (2025)</div>
+          <div style="height:180px"><canvas id="trendChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== FOYDALANUVCHILAR PAGE ===== -->
+    <div class="content page" id="page-foydalanuvchilar">
+      <div class="section-hd">
+        <div><h2>Foydalanuvchilar</h2><p>Tizim foydalanuvchilari ro'yxati</p></div>
+        <button class="btn btn-primary btn-sm" onclick="showToast('Yangi foydalanuvchi qo\'shildi','ok')">+ Foydalanuvchi</button>
+      </div>
+      <div class="user-grid">
+        <!-- User cards -->
+        <div class="user-card-item">
+          <div class="user-avatar-lg" style="background:linear-gradient(135deg,#3b82f6,#8b5cf6)">AS</div>
+          <div class="user-name">Admin Superuser</div>
+          <div class="user-role">Bosh administrator</div>
+          <span class="badge badge-ok">Aktiv</span>
+        </div>
+        <div class="user-card-item">
+          <div class="user-avatar-lg" style="background:linear-gradient(135deg,#06b6d4,#10b981)">TY</div>
+          <div class="user-name">Temur Yusupov</div>
+          <div class="user-role">Texnik mutaxassis</div>
+          <span class="badge badge-ok">Aktiv</span>
+        </div>
+        <div class="user-card-item">
+          <div class="user-avatar-lg" style="background:linear-gradient(135deg,#f59e0b,#ef4444)">ZK</div>
+          <div class="user-name">Zulfiya Karimova</div>
+          <div class="user-role">Hisobotchi</div>
+          <span class="badge badge-ok">Aktiv</span>
+        </div>
+        <div class="user-card-item">
+          <div class="user-avatar-lg" style="background:linear-gradient(135deg,#8b5cf6,#ec4899)">BN</div>
+          <div class="user-name">Bobur Nazarov</div>
+          <div class="user-role">Hisoblagich operatori</div>
+          <span class="badge badge-warn">Kutilmoqda</span>
+        </div>
+        <div class="user-card-item">
+          <div class="user-avatar-lg" style="background:linear-gradient(135deg,#10b981,#06b6d4)">SA</div>
+          <div class="user-name">Sarvinoz Ahmedova</div>
+          <div class="user-role">Nazoratchi</div>
+          <span class="badge badge-info">Yangi</span>
+        </div>
+        <div class="user-card-item">
+          <div class="user-avatar-lg" style="background:var(--bg3);color:var(--txt3)">+</div>
+          <div class="user-name" style="color:var(--txt3)">Yangi qo'shish</div>
+          <div class="user-role">—</div>
+          <button class="btn btn-ghost btn-sm" onclick="showToast('Forma ochildi','ok')">Qo'shish</button>
+        </div>
+      </div>
+
+      <!-- Hisoblagichlar table -->
+      <div class="panel">
+        <div class="section-hd">
+          <div><h2>Hisoblagichlar Ro'yxati</h2><p>Barcha o'rnatilgan hisoblagichlar</p></div>
+          <button class="btn btn-ghost btn-sm" onclick="showToast('Yangi hisoblagich qo\'shildi','ok')">+ Hisoblagich</button>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID</th><th>Joy</th><th>O'rnatilgan</th><th>Oxirgi ko'rsatkich</th>
+              <th>Oylik limit</th><th>Holat</th><th>Amal</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono" style="color:var(--blue2)">HC-001</td>
+              <td>1-bino, A qavat</td><td>2024-01-15</td>
+              <td class="mono">4,287.340 m³</td>
+              <td class="mono">7,500 L</td>
+              <td><span class="badge badge-ok">Faol</span></td>
+              <td><button class="btn btn-ghost btn-sm" onclick="showToast('HC-001 tahrirlash rejimi','ok')">Tahrir</button></td>
+            </tr>
+            <tr>
+              <td class="mono" style="color:var(--blue2)">HC-002</td>
+              <td>2-bino, B qavat</td><td>2024-01-15</td>
+              <td class="mono">8,912.120 m³</td>
+              <td class="mono">7,500 L</td>
+              <td><span class="badge badge-err">Limit oshdi</span></td>
+              <td><button class="btn btn-ghost btn-sm" onclick="showToast('HC-002 tahrirlash rejimi','ok')">Tahrir</button></td>
+            </tr>
+            <tr>
+              <td class="mono" style="color:var(--blue2)">HC-003</td>
+              <td>3-bino, C qavat</td><td>2024-02-20</td>
+              <td class="mono">2,103.890 m³</td>
+              <td class="mono">7,500 L</td>
+              <td><span class="badge badge-ok">Faol</span></td>
+              <td><button class="btn btn-ghost btn-sm" onclick="showToast('HC-003 tahrirlash rejimi','ok')">Tahrir</button></td>
+            </tr>
+            <tr>
+              <td class="mono" style="color:var(--blue2)">HC-004</td>
+              <td>4-bino, D qavat</td><td>2024-03-10</td>
+              <td class="mono">651.450 m³</td>
+              <td class="mono">7,500 L</td>
+              <td><span class="badge badge-warn">Texnik xizmat</span></td>
+              <td><button class="btn btn-ghost btn-sm" onclick="showToast('HC-004 tahrirlash rejimi','ok')">Tahrir</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== SOZLAMALAR PAGE ===== -->
+    <div class="content page" id="page-sozlamalar">
+      <div class="settings-grid">
+        <div>
+          <div class="settings-nav">
+            <div class="settings-nav-item active">Umumiy sozlamalar</div>
+            <div class="settings-nav-item">Bildirishnomalar</div>
+            <div class="settings-nav-item">Sarf normalari</div>
+            <div class="settings-nav-item">Eksport sozlamalari</div>
+            <div class="settings-nav-item">Xavfsizlik</div>
+          </div>
+        </div>
+        <div>
+          <div class="panel" style="margin-bottom:16px">
+            <div class="settings-label">Tizim Sozlamalari</div>
+            <div class="settings-section">
+              <div class="toggle-row">
+                <div class="toggle-info">
+                  <div class="toggle-name">Avtomatik bildirishnomalar</div>
+                  <div class="toggle-desc">Norma oshganda email yuborish</div>
+                </div>
+                <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+              </div>
+              <div class="toggle-row">
+                <div class="toggle-info">
+                  <div class="toggle-name">Kunlik hisobot</div>
+                  <div class="toggle-desc">Har kuni soat 08:00 da avtomatik hisobot</div>
+                </div>
+                <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+              </div>
+              <div class="toggle-row">
+                <div class="toggle-info">
+                  <div class="toggle-name">SMS xabarnomalar</div>
+                  <div class="toggle-desc">Kritik holatda SMS yuborish</div>
+                </div>
+                <div class="toggle" onclick="this.classList.toggle('on')"></div>
+              </div>
+              <div class="toggle-row">
+                <div class="toggle-info">
+                  <div class="toggle-name">Dark rejim</div>
+                  <div class="toggle-desc">Qorong'u interfeys rejimi</div>
+                </div>
+                <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="settings-label">Sarf Normasi (litr/kun)</div>
+            <div class="form-group">
+              <label class="form-label">HC-001 kunlik limit</label>
+              <input type="number" class="form-input mono" value="250">
+            </div>
+            <div class="form-group">
+              <label class="form-label">HC-002 kunlik limit</label>
+              <input type="number" class="form-input mono" value="250">
+            </div>
+            <div class="form-group">
+              <label class="form-label">HC-003 kunlik limit</label>
+              <input type="number" class="form-input mono" value="250">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Ogohlantirish chegarasi (%)</label>
+              <input type="number" class="form-input mono" value="80">
+              <div class="form-hint">Bu foizga yetganda ogohlantirish yuboriladi</div>
+            </div>
+            <button class="btn btn-primary" onclick="showToast('Sozlamalar saqlandi!','ok')">Saqlash</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ===== MODAL ===== -->
+<div class="modal-overlay" id="exportModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Ma'lumotlarni Eksport Qilish</div>
+      <button class="modal-close" onclick="closeModal('exportModal')">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Format</label>
+      <select class="form-select">
+        <option>PDF (A4, portret)</option>
+        <option>Excel (.xlsx)</option>
+        <option>CSV</option>
+        <option>JSON (API)</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Boshlanish sanasi</label>
+        <input type="date" class="form-input" value="2025-05-01">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tugash sanasi</label>
+        <input type="date" class="form-input" value="2025-05-14">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Hisoblagichlar</label>
+      <select class="form-select">
+        <option>Barcha hisoblagichlar</option>
+        <option>HC-001</option><option>HC-002</option><option>HC-003</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:8px">
+      <button class="btn btn-primary" style="flex:1" onclick="closeModal('exportModal');showToast('Fayl yuklanmoqda...','ok')">
+        ↓ Yuklab olish
+      </button>
+      <button class="btn btn-ghost" onclick="closeModal('exportModal')">Bekor qilish</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TOAST ===== -->
+<div class="toast" id="toast">
+  <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+    <polyline points="20,6 9,17 4,12"/>
+  </svg>
+  <span id="toast-msg">Muvaffaqiyatli</span>
+</div>
+
+<script>
+// ===== DATA =====
+const DAYS_UZ = ['Dushanba','Seshanba','Chorshanba','Payshanba','Juma','Shanba','Yakshanba'];
+const DAYS_SHORT = ['Du','Se','Ch','Pa','Ju','Sh','Ya'];
+const NORM = 250;
+
+// 30 kunlik sinov ma'lumotlari
+const monthlyData = Array.from({length:30}, (_,i) => ({
+  day: i+1,
+  hc1: Math.floor(120 + Math.random()*160),
+  hc2: Math.floor(100 + Math.random()*200),
+  hc3: Math.floor(80 + Math.random()*120),
+}));
+
+const weeklyActual = [198, 215, 312, 185, 276, 155, 247];
+
+// Chart defaults
+Chart.defaults.color = '#94a3b8';
+Chart.defaults.borderColor = 'rgba(30,58,95,0.5)';
+Chart.defaults.font.family = 'Montserrat';
+
+let weeklyChart, donutChart, monthlyChart, trendChart, meterPreviewChart;
+
+// ===== CHART INIT =====
+function initCharts() {
+  initWeeklyChart();
+  initDonutChart();
+}
+
+function initWeeklyChart() {
+  const ctx = document.getElementById('weeklyChart');
+  if (!ctx || weeklyChart) return;
+  weeklyChart = new Chart(ctx, {
+    data: {
+      labels: DAYS_SHORT,
+      datasets: [
+        {
+          type: 'bar',
+          label: 'Haqiqiy sarf (L)',
+          data: weeklyActual,
+          backgroundColor: weeklyActual.map(v =>
+            v > NORM ? 'rgba(239,68,68,0.75)' : v > NORM*0.85 ? 'rgba(245,158,11,0.75)' : 'rgba(59,130,246,0.75)'
+          ),
+          borderRadius: 5,
+          borderSkipped: false,
+          order: 2,
+        },
+        {
+          type: 'line',
+          label: 'Norma',
+          data: Array(7).fill(NORM),
+          borderColor: '#10b981',
+          borderWidth: 2,
+          borderDash: [5, 4],
+          pointRadius: 0,
+          fill: false,
+          tension: 0,
+          order: 1,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { intersect: false, mode: 'index' },
+      plugins: {
+        legend: {
+          labels: { font: { size: 11, family: 'Montserrat' }, padding: 14, boxWidth: 12, boxHeight: 12 }
+        },
+        tooltip: {
+          backgroundColor: '#1e2a40',
+          borderColor: '#1e3a5f',
+          borderWidth: 1,
+          titleColor: '#e2e8f0',
+          bodyColor: '#94a3b8',
+          callbacks: {
+            afterLabel: function(ctx) {
+              const val = ctx.parsed.y;
+              if (ctx.datasetIndex === 0) {
+                const diff = val - NORM;
+                return diff > 0 ? `↑ Norma: +${diff} L` : `✓ Norma: ${Math.abs(diff)} L tejaldi`;
+              }
+            }
+          }
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+        y: {
+          grid: { color: 'rgba(30,58,95,0.5)' },
+          ticks: { font: { size: 11 }, callback: v => v + ' L' }
+        }
+      }
+    }
+  });
+}
+
+function initDonutChart() {
+  const ctx = document.getElementById('donutChart');
+  if (!ctx || donutChart) return;
+  donutChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Maishiy', 'Sanoat', "Bog'dorchilik", 'Boshqa'],
+      datasets: [{
+        data: [45, 30, 15, 10],
+        backgroundColor: ['#3b82f6', '#06b6d4', '#10b981', '#8b5cf6'],
+        borderWidth: 0,
+        hoverOffset: 6,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { font: { size: 11 }, padding: 14, boxWidth: 10, boxHeight: 10 }
+        },
+        tooltip: {
+          backgroundColor: '#1e2a40',
+          borderColor: '#1e3a5f',
+          borderWidth: 1,
+          callbacks: { label: c => ` ${c.label}: ${c.parsed}%` }
+        }
+      },
+      cutout: '68%',
+    }
+  });
+}
+
+function initMonthlyChart() {
+  const ctx = document.getElementById('monthlyChart');
+  if (!ctx || monthlyChart) return;
+  const labels = monthlyData.map(d => `${d.day}-may`);
+  const totals = monthlyData.map(d => d.hc1 + d.hc2 + d.hc3);
+  const norm750 = Array(30).fill(750);
+
+  monthlyChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Kunlik jami sarf',
+          data: totals,
+          borderColor: '#3b82f6',
+          backgroundColor: 'rgba(59,130,246,0.08)',
+          fill: true,
+          tension: 0.4,
+          pointRadius: 2.5,
+          pointHoverRadius: 5,
+          borderWidth: 2,
+        },
+        {
+          label: 'Norma (750L/kun)',
+          data: norm750,
+          borderColor: '#10b981',
+          borderDash: [5, 4],
+          borderWidth: 1.5,
+          pointRadius: 0,
+          fill: false,
+          tension: 0,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { intersect: false, mode: 'index' },
+      plugins: {
+        legend: { labels: { font: { size: 11 }, padding: 14, boxWidth: 12, boxHeight: 12 } },
+        tooltip: { backgroundColor: '#1e2a40', borderColor: '#1e3a5f', borderWidth: 1 }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 10 }, maxTicksLimit: 10 } },
+        y: {
+          grid: { color: 'rgba(30,58,95,0.5)' },
+          ticks: { font: { size: 11 }, callback: v => v + ' L' }
+        }
+      }
+    }
+  });
+}
+
+function initTrendChart() {
+  const ctx = document.getElementById('trendChart');
+  if (!ctx || trendChart) return;
+  trendChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May'],
+      datasets: [{
+        label: "O'rtacha (L/kun)",
+        data: [280, 265, 255, 240, 218],
+        borderColor: '#f59e0b',
+        backgroundColor: 'rgba(245,158,11,0.08)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 4,
+        pointBackgroundColor: '#f59e0b',
+        borderWidth: 2,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+        y: { grid: { color: 'rgba(30,58,95,0.5)' }, ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+}
+
+function initMeterPreviewChart() {
+  const ctx = document.getElementById('meterPreviewChart');
+  if (!ctx || meterPreviewChart) return;
+  meterPreviewChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: DAYS_SHORT,
+      datasets: [{
+        data: [185, 198, 210, 176, 220, 165, 191],
+        backgroundColor: 'rgba(59,130,246,0.6)',
+        borderRadius: 4,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+        y: {
+          grid: { color: 'rgba(30,58,95,0.4)' },
+          ticks: { font: { size: 10 }, callback: v => v + 'L' }
+        }
+      }
+    }
+  });
+}
+
+// ===== PAGE NAVIGATION =====
+function showPage(pageId, navEl) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+  const page = document.getElementById('page-' + pageId);
+  if (page) page.classList.add('active');
+  if (navEl) navEl.classList.add('active');
+
+  const titles = {
+    dashboard: ['Dashboard', '2025-yil, 14-may | Bugungi holat'],
+    kiritish: ["Ko'rsatkich Kiritish", 'Yangi ma\'lumot qo\'shish'],
+    hisobot: ['Hisobotlar', 'Kunlik va oylik hisobotlar'],
+    tahlil: ['Tahlil va Grafik', '30 kunlik dinamika tahlili'],
+    foydalanuvchilar: ['Foydalanuvchilar', 'Tizim foydalanuvchilari'],
+    sozlamalar: ['Sozlamalar', 'Tizim konfiguratsiyasi'],
+  };
+  const [title, sub] = titles[pageId] || ['—', ''];
+  document.getElementById('page-title').textContent = title;
+  document.getElementById('page-subtitle').textContent = sub;
+
+  // Lazy chart init
+  setTimeout(() => {
+    if (pageId === 'dashboard') { initWeeklyChart(); initDonutChart(); }
+    if (pageId === 'kiritish') initMeterPreviewChart();
+    if (pageId === 'tahlil') { initMonthlyChart(); initTrendChart(); }
+    if (pageId === 'hisobot') fillReport();
+  }, 80);
+}
+
+// ===== RECENT READINGS TABLE =====
+function fillRecentTable() {
+  const tbody = document.getElementById('recent-tbody');
+  if (!tbody) return;
+  const data = [
+    { date: '14-may', meter: 'HC-001', val: 247, delta: '+49', cls: 'badge-warn', lbl: 'Yuqori' },
+    { date: '13-may', meter: 'HC-001', val: 198, delta: '-52', cls: 'badge-ok', lbl: 'Normal' },
+    { date: '12-may', meter: 'HC-002', val: 312, delta: '+62', cls: 'badge-err', lbl: 'Ortiqcha' },
+    { date: '11-may', meter: 'HC-001', val: 185, delta: '-65', cls: 'badge-ok', lbl: 'Normal' },
+    { date: '10-may', meter: 'HC-003', val: 276, delta: '+26', cls: 'badge-warn', lbl: 'Yuqori' },
+    { date: '09-may', meter: 'HC-002', val: 155, delta: '-95', cls: 'badge-ok', lbl: 'Normal' },
+  ];
+  tbody.innerHTML = data.map(r => `
+    <tr>
+      <td>${r.date}</td>
+      <td style="color:var(--blue2);font-family:'IBM Plex Mono',monospace">${r.meter}</td>
+      <td class="mono">${r.val}</td>
+      <td class="mono" style="color:${r.delta.startsWith('+') ? 'var(--red)' : 'var(--green)'}">${r.delta}</td>
+      <td><span class="badge ${r.cls}">${r.lbl}</span></td>
+    </tr>
+  `).join('');
+}
+
+// ===== HISOBOT TABLE =====
+function fillReport() {
+  const tbody = document.getElementById('report-tbody');
+  if (!tbody) return;
+  let html = '';
+  for (let i = 0; i < 14; i++) {
+    const d = monthlyData[i];
+    const total = d.hc1 + d.hc2 + d.hc3;
+    const norm = 750;
+    const diff = total - norm;
+    const cls = diff > 150 ? 'badge-err' : diff > 0 ? 'badge-warn' : 'badge-ok';
+    const lbl = diff > 150 ? 'Ortiqcha' : diff > 0 ? 'Yuqori' : 'Normal';
+    html += `
+      <tr>
+        <td class="mono" style="color:var(--txt4)">${i+1}</td>
+        <td>${i+1}-may</td>
+        <td class="mono">${d.hc1}</td>
+        <td class="mono">${d.hc2}</td>
+        <td class="mono">${d.hc3}</td>
+        <td class="mono" style="color:var(--blue2);font-weight:600">${total}</td>
+        <td class="mono" style="color:var(--txt3)">${norm}</td>
+        <td class="mono" style="color:${diff > 0 ? 'var(--red)' : 'var(--green)'}">${diff > 0 ? '+' : ''}${diff}</td>
+        <td><span class="badge ${cls}">${lbl}</span></td>
+      </tr>`;
+  }
+  tbody.innerHTML = html;
+}
+
+// ===== FORM ACTIONS =====
+function saveReading() {
+  const meter = document.getElementById('inp-meter').value;
+  const val = document.getElementById('inp-value').value;
+  if (!val) { showToast("Ko'rsatkich qiymatini kiriting", 'err'); return; }
+  const computed = (parseFloat(val) * 1000 - 4287.340 * 1000) / 1000;
+  document.getElementById('inp-computed').value = Math.max(0, Math.round(computed * 1000)) + ' L';
+  showToast(`${meter}: ko'rsatkich saqlandi!`, 'ok');
+}
+
+function clearForm() {
+  ['inp-value', 'inp-computed', 'inp-note'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+}
+
+// ===== CHART TAB SWITCH =====
+function switchChartView(el, mode) {
+  el.parentNode.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  if (!weeklyChart) return;
+  if (mode === 'month') {
+    const monthTotals = monthlyData.slice(0,7).map(d => d.hc1 + d.hc2 + d.hc3);
+    weeklyChart.data.labels = monthlyData.slice(0,7).map(d => `${d.day}-may`);
+    weeklyChart.data.datasets[0].data = monthTotals;
+    weeklyChart.data.datasets[1].data = Array(7).fill(750);
+    weeklyChart.data.datasets[0].backgroundColor = monthTotals.map(v =>
+      v > 750 ? 'rgba(239,68,68,0.75)' : 'rgba(59,130,246,0.75)'
+    );
+  } else {
+    weeklyChart.data.labels = DAYS_SHORT;
+    weeklyChart.data.datasets[0].data = weeklyActual;
+    weeklyChart.data.datasets[1].data = Array(7).fill(NORM);
+    weeklyChart.data.datasets[0].backgroundColor = weeklyActual.map(v =>
+      v > NORM ? 'rgba(239,68,68,0.75)' : v > NORM*0.85 ? 'rgba(245,158,11,0.75)' : 'rgba(59,130,246,0.75)'
+    );
+  }
+  weeklyChart.update();
+}
+
+// ===== MODAL =====
+function exportModal() { document.getElementById('exportModal').classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.getElementById('exportModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal('exportModal');
+});
+
+// ===== TOAST =====
+function showToast(msg, type = 'ok') {
+  const t = document.getElementById('toast');
+  const icon = t.querySelector('.toast-icon');
+  t.className = `toast ${type}`;
+  document.getElementById('toast-msg').textContent = msg;
+  icon.innerHTML = type === 'ok'
+    ? '<polyline points="20,6 9,17 4,12"/>'
+    : '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>';
+  icon.setAttribute('viewBox', '0 0 24 24');
+  icon.setAttribute('fill', 'none');
+  icon.setAttribute('stroke', 'currentColor');
+  icon.setAttribute('stroke-width', '2.5');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ===== INIT =====
+document.addEventListener('DOMContentLoaded', () => {
+  // Set today's date in form
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('inp-date').value = today;
+  
+  // Fill recent table
+  fillRecentTable();
+  
+  // Init dashboard charts
+  setTimeout(() => { initWeeklyChart(); initDonutChart(); }, 200);
+  
+  // Input computed value
+  document.getElementById('inp-value').addEventListener('input', function() {
+    const v = parseFloat(this.value);
+    if (!isNaN(v)) {
+      const prev = 4287.340;
+      const diff = Math.max(0, Math.round((v - prev) * 1000));
+      document.getElementById('inp-computed').value = diff + ' L';
+    }
+  });
+});
+</script>
+</body>
+</html>
